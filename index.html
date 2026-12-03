@@ -475,6 +475,23 @@ function xGrade(e,K,A){let s=0,pend=0,pts=[];xarr(e.qs).forEach((q,i)=>{const a=
 function xRng(s){let h=1779033703^s.length;for(let i=0;i<s.length;i++){h=Math.imul(h^s.charCodeAt(i),3432918353);h=h<<13|h>>>19}let a=h;return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 const xShuf=(a,r)=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 function xOrder(e,seed){const r=xRng(seed),qs=xarr(e.qs),gs=[],by={};qs.forEach((q,i)=>{const g=q.g||'';if(!by[g]){by[g]=[];gs.push(g)}by[g].push(i)});const ord=[];(e.sg?xShuf(gs,r):gs).forEach(g=>ord.push(...(e.sq?xShuf(by[g],r):by[g])));const op={};qs.forEach((q,i)=>{if(q.t=='mc'||q.t=='multi'){const o=xarr(q.o),ix=o.map((x,k)=>k).filter(k=>String(o[k]).trim());op[i]=e.so?xShuf(ix,r):ix}});return{ord,op}}
+/* ===== NHẬT KÝ LÀM BÀI: ghi vào libUser/{uid}/examLog/{eid} (giáo viên xem ở index.html) ===== */
+const XLOG=(function(){let id=null,buf={},tm=0,sq=0,lastNav=-1,tx={};
+ const key=()=>Date.now().toString(36)+(sq++).toString(36)+Math.random().toString(36).slice(2,4);
+ function put(e,x){if(!id)return;buf[key()]=Object.assign({t:Date.now(),e},x||{});clearTimeout(tm);tm=setTimeout(flush,2500)}
+ function flush(){if(!id||!Object.keys(buf).length)return;const b=buf;buf={};try{U('examLog/'+id).update(b).catch(()=>Object.assign(buf,b))}catch(x){Object.assign(buf,b)}}
+ function flushTx(){Object.keys(tx).forEach(q=>{clearTimeout(tx[q].h);put('ans',{q:+q,v:tx[q].v});delete tx[q]})}
+ const vis=()=>{put(document.hidden?'hide':'show');if(document.hidden){flushTx();flush()}},hd=()=>{flushTx();put('leave');flush()},of=()=>put('off'),on=()=>put('on');
+ const L=a=>{const f=a?'addEventListener':'removeEventListener';document[f]('visibilitychange',vis);window[f]('pagehide',hd);window[f]('offline',of);window[f]('online',on)};
+ return{begin(eid,resume){if(id)this.stop();id=eid;buf={};tx={};lastNav=-1;L(1);put(resume?'resume':'start');flush()},
+  ans(i,v){if(!id)return;if(!(v!=null&&v!==''&&!(Array.isArray(v)&&!v.length)&&!(typeof v=='object'&&!Array.isArray(v)&&!Object.keys(v).length))){if(tx[i]){clearTimeout(tx[i].h);delete tx[i]}put('clear',{q:+i});return}
+   if(typeof v=='string'){const t=tx[i]||(tx[i]={});t.v=v.slice(0,300);clearTimeout(t.h);t.h=setTimeout(()=>{if(tx[i]){put('ans',{q:+i,v:tx[i].v});delete tx[i]}},1500);return}
+   put('ans',{q:+i,v})},
+  nav(i){if(!id||i===lastNav)return;lastNav=i;flushTx();put('nav',{q:+i})},
+  flag(i,on){put(on?'flag':'unflag',{q:+i})},
+  leave(){flushTx();put('leave');flush();this.stop()},
+  end(k){flushTx();put(k=='sus'?'sus':k?'auto':'submit');flush();this.stop()},
+  stop(){if(!id)return;flushTx();flush();L(0);id=null}}})();
 const xCtl=id=>((S.xctl||{})[id]||{})[S.stu&&S.stu.uid]||{},xSub=id=>{const s=S.xdone[id]||(me().exam||{})[id],c=xCtl(id);return s&&c.act=='retake'&&+c.t>+s.t1?null:s},xDraft=id=>{const d=(me().examDraft||{})[id],c=xCtl(id);return d&&!(c.act=='retake'&&+c.t>+d.t0)?d:null},xSusp=id=>xCtl(id).act=='suspend'&&!xSub(id),xOpen=()=>(S.xraw||[]).filter(e=>canSee({...e,hidden:!e.open})||xSub(e.id));
 function xList(){if(!S.stu)return shell('<div class="xw"><div class="c mu" style="padding:60px 0">Trang bài tập dành cho học sinh. Hãy đăng nhập bằng tài khoản học sinh.</div></div>','x');
  const L=xOpen().sort((a,b)=>(b.createdAt||0)-(a.createdAt||0)),card=e=>{const s=xSub(e.id),d=xDraft(e.id),st=s?(s.sus?['Bị đình chỉ','var(--dg)']:['Đã nộp','var(--ok)']):xSusp(e.id)?['Bị đình chỉ','var(--dg)']:d?['Đang làm dở','var(--wr)']:['Chưa làm','var(--pr)'],f=+e.vto;return`<a class="xc" style="--xk:${st[1]}" href="#/exam/${e.id}"><b>${E(e.title)}</b><div class="mu" style="font-size:13px;min-height:20px">${E((e.desc||'').slice(0,90))}</div><div style="margin-top:10px"><span class="xp">${st[0]}</span><span class="xp" style="--xk:var(--mu)">${xarr(e.qs).length} câu</span><span class="xp" style="--xk:var(--mu)">${e.time?e.time+' phút':'Không giới hạn'}</span>${e.prac?'<span class="xp" style="--xk:var(--ok)">Bài tập</span>':e.fs?'<span class="xp" style="--xk:var(--dg)">Có giám sát</span>':''}</div>${f&&!s?`<div class="mu" style="font-size:12px;margin-top:8px">Hạn: ${new Date(f).toLocaleDateString('vi-VN')}</div>`:''}</a>`};
@@ -502,6 +519,7 @@ function xStart(id){const e=S.xraw.find(x=>x.id==id);if(!e||!S.stu||XM)return;
  Object.entries(d.flag||{}).forEach(([k,v])=>{if(v)fl[k]=1});delete S.xdone[id];
  XM={e,id,o,ans:d.ans||{},viol:xarr(d.viol),flag:fl,cur:0,t0,prac,sup,end:0,fsOK:!!(sup&&document.documentElement.requestFullscreen),lastV:0,zoom:xZ()};
  if(!d.t0)U('examDraft/'+id).set({t0,ans:{},viol:[],flag:{}});
+ XLOG.begin(id,!!d.t0);XLOG.nav(o.ord[0]);
  document.body.insertAdjacentHTML('beforeend','<div class="xr" id="xr"></div><div class="xfs" id="xfs"><div><h2>Em đã thoát chế độ toàn màn hình</h2><p>Hành vi này đã được ghi lại và gửi cho giáo viên. Hãy quay lại toàn màn hình để tiếp tục làm bài.</p><button class="xbt" onclick="document.documentElement.requestFullscreen().catch(()=>{})">Vào lại toàn màn hình</button></div></div><div class="xmd" id="xmd"></div><div class="xwn" id="xwn"></div>');
  xDraw();
  if(sup){try{document.documentElement.requestFullscreen().catch(()=>{})}catch(x){}}
@@ -523,9 +541,9 @@ function xDraw(){const{e,o}=XM,qs=xarr(e.qs);let pg=null,pal='';
  $('#xr').innerHTML=`<header class="xrh"><div class="xti"><b>${E(e.title)}</b><small>${E(curName())} · ${XM.prac?'Bài tập':'Bài thi'}</small></div><span class="xvb" id="xvb"></span><div class="xzm" title="Thu phóng nội dung"><button onclick="xZoom(-.1)">A−</button><span id="xzv"></span><button onclick="xZoom(.1)">A+</button></div>${e.time?'<span class="xtm" id="xt">--:--</span>':''}${XM.sup?'':'<button class="xbt l sm" onclick="xExit()">💾 Lưu &amp; thoát</button>'}</header><div class="xprog"><i id="xpb"></i></div><div class="xbd"><aside class="xn"><header class="xnh"><b>Danh sách câu</b><span id="xnc"></span></header><nav class="xnl">${pal}</nav><footer class="xleg"><span><i class="c d"></i>Đã làm</span><span><i class="c"></i>Chưa làm</span><span><i class="c f"></i>Xem lại</span></footer></aside><section class="xmain" id="xmain"><div id="xq"></div><div class="xnv"><button class="xbt l" onclick="xGo(XM.cur-1)">← Câu trước</button><button class="xfl" id="xfb" onclick="xFlag()">🚩 Đánh dấu xem lại</button><button class="xbt" id="xnx" onclick="xNext()">Câu sau →</button></div></section></div>`;
  xZoom(0);xGo(XM.cur);xBan()}
 function xZoom(d){XM.zoom=Math.min(2,Math.max(.8,Math.round((XM.zoom+d)*10)/10));try{localStorage.setItem('xz',XM.zoom)}catch(e){}$('#xr').style.setProperty('--xz',XM.zoom);const z=$('#xzv');if(z)z.textContent=Math.round(XM.zoom*100)+'%'}
-function xGo(p){if(!XM)return;const n=XM.o.ord.length;p=Math.max(0,Math.min(n-1,p));XM.cur=p;xQ();xPaint();const m=$('#xmain');if(m)m.scrollTop=0}
+function xGo(p){if(!XM)return;const n=XM.o.ord.length;p=Math.max(0,Math.min(n-1,p));XM.cur=p;XLOG.nav(XM.o.ord[p]);xQ();xPaint();const m=$('#xmain');if(m)m.scrollTop=0}
 function xNext(){if(!XM)return;if(XM.cur>=XM.o.ord.length-1)xAsk();else xGo(XM.cur+1)}
-function xFlag(){if(!XM)return;const i=XM.o.ord[XM.cur];if(XM.flag[i])delete XM.flag[i];else XM.flag[i]=1;xPaint();xQ();xSave()}
+function xFlag(){if(!XM)return;const i=XM.o.ord[XM.cur];if(XM.flag[i])delete XM.flag[i];else XM.flag[i]=1;XLOG.flag(i,!!XM.flag[i]);xPaint();xQ();xSave()}
 function xPaint(){const ord=XM.o.ord;let d=0;ord.forEach((i,p)=>{const b=$('#xn'+p);if(!b)return;const h=xHas(XM.ans['q'+i]),fl=!!XM.flag[i];if(h)d++;b.className=(h?'d ':'')+(fl?'f ':'')+(p==XM.cur?'cur':'');if(p==XM.cur)b.scrollIntoView({block:'nearest'})});
  $('#xnc').textContent=d+'/'+ord.length;$('#xpb').style.width=(d/ord.length*100)+'%';const nx=$('#xnx');if(nx){const last=XM.cur>=ord.length-1;nx.textContent=last?'✔ Nộp bài':'Câu sau →';nx.className='xbt'+(last?' g':'')}const fb=$('#xfb');if(fb){const on=!!XM.flag[ord[XM.cur]];fb.classList.toggle('on',on);fb.textContent=on?'🚩 Đã đánh dấu — bấm để bỏ':'🚩 Đánh dấu xem lại'}}
 function xQ(){const{e,o}=XM,qs=xarr(e.qs),p=XM.cur,i=o.ord[p],q=qs[i],a=XM.ans['q'+i],fl=!!XM.flag[i];let b='';
@@ -541,7 +559,7 @@ function xbv(el){const bx=el.parentNode,i=+bx.dataset.i;xs(i,[...bx.children].ma
 function xbi(el){xbv(el);if(el.value&&el.nextElementSibling)el.nextElementSibling.focus()}
 function xbk(ev,el){const k=ev.key;if(k=='Backspace'&&!el.value&&el.previousElementSibling){el.previousElementSibling.focus();el.previousElementSibling.value='';xbv(el);ev.preventDefault()}else if(k=='ArrowLeft'&&el.previousElementSibling){el.previousElementSibling.focus();ev.preventDefault()}else if(k=='ArrowRight'&&el.nextElementSibling){el.nextElementSibling.focus();ev.preventDefault()}}
 function xbp(ev,el){const t=(ev.clipboardData||window.clipboardData).getData('text');if(!t)return;ev.preventDefault();let c=el;for(const ch of t.replace(/[\r\n]/g,'')){if(!c)break;c.value=ch;c=c.nextElementSibling}xbv(el);(c||el.parentNode.lastElementChild).focus()}
-function xMark(i){xPaint();xSave()}
+function xMark(i){xPaint();xSave();XLOG.ans(i,XM.ans['q'+i])}
 function xa(i,v){XM.ans['q'+i]=v;xMark(i)}
 function xm(i,k,c){let a=xarr(XM.ans['q'+i]).filter(x=>x!=k);if(c)a.push(k);if(a.length)XM.ans['q'+i]=a;else delete XM.ans['q'+i];xMark(i)}
 function xs(i,v){if(v.trim())XM.ans['q'+i]=v;else delete XM.ans['q'+i];xMark(i)}
@@ -550,13 +568,13 @@ function xCl(){const m=$('#xmd');if(m){m.classList.remove('o');m.innerHTML=''}}
 function xAsk(){if(!XM)return;const ord=XM.o.ord,un=[],fl=[];ord.forEach((i,p)=>{if(!xHas(XM.ans['q'+i]))un.push(p);if(XM.flag[i])fl.push(p)});
  const lk=(a,c)=>a.map(p=>`<a class="${c}" onclick="xCl();xGo(${p})">${p+1}</a>`).join('');
  $('#xmd').innerHTML=`<div class="xmb"><h2 style="margin:0 0 12px">Nộp bài?</h2><div class="xsum"><div><b>${ord.length-un.length}/${ord.length}</b>Đã trả lời</div><div class="${un.length?'w':''}"><b>${un.length}</b>Chưa trả lời</div><div class="${fl.length?'y':''}"><b>${fl.length}</b>Cần xem lại</div></div>${un.length?`<div class="xlk"><span>Chưa trả lời:</span>${lk(un,'')}</div>`:''}${fl.length?`<div class="xlk"><span>Đánh dấu xem lại:</span>${lk(fl,'y')}</div>`:''}<p class="mu" style="font-size:13px">Sau khi nộp em không thể sửa bài.</p><div class="xact"><button class="xbt l" onclick="xCl()">Quay lại làm bài</button><button class="xbt g" onclick="xCl();xSubmit()">Nộp bài</button></div></div>`;$('#xmd').classList.add('o')}
-function xExit(){if(!XM)return;xSave(1);U('live/'+XM.id).update({st:'left',hb:Date.now()}).catch(()=>{});xEnd();toast('Đã lưu tiến độ. Em có thể vào làm tiếp bất cứ lúc nào.');location.hash='#/exams';route(1)}
-function xEnd(){if(!XM)return;clearInterval(XM.tm);clearInterval(XM.hb);clearTimeout(xst);(XM.h||[]).forEach(h=>h[0].removeEventListener(h[1],h[2]));try{if(document.fullscreenElement)document.exitFullscreen()}catch(x){}['xr','xfs','xmd','xwn'].forEach(k=>{const n=$('#'+k);n&&n.remove()});XM=null}
-async function xSubmit(why){if(!XM||XM.busy)return;XM.busy=1;const t1=Date.now(),id=XM.id,fl=Object.keys(XM.flag).filter(k=>XM.flag[k]).map(Number),sub={sid:S.stu.sid,n:curName(),t0:XM.t0,t1,dur:Math.round((t1-XM.t0)/1e3),ans:XM.ans,viol:XM.viol,vc:XM.viol.length,fs:XM.sup?1:0,auto:why&&why!='sus'?1:0};
+function xExit(){if(!XM)return;XLOG.leave();xSave(1);U('live/'+XM.id).update({st:'left',hb:Date.now()}).catch(()=>{});xEnd();toast('Đã lưu tiến độ. Em có thể vào làm tiếp bất cứ lúc nào.');location.hash='#/exams';route(1)}
+function xEnd(){if(!XM)return;XLOG.stop();clearInterval(XM.tm);clearInterval(XM.hb);clearTimeout(xst);(XM.h||[]).forEach(h=>h[0].removeEventListener(h[1],h[2]));try{if(document.fullscreenElement)document.exitFullscreen()}catch(x){}['xr','xfs','xmd','xwn'].forEach(k=>{const n=$('#'+k);n&&n.remove()});XM=null}
+async function xSubmit(why){if(!XM||XM.busy)return;XM.busy=1;const t1=Date.now(),id=XM.id,fl=Object.keys(XM.flag).filter(k=>XM.flag[k]).map(Number),sub={sid:S.stu.sid,n:curName(),t0:XM.t0,t1,dur:Math.round((t1-XM.t0)/1e3),ans:XM.ans,viol:XM.viol,vc:XM.viol.length,fs:XM.sup?1:0,auto:why&&why!='sus'?1:0,dev:(screen.width+'x'+screen.height+' · '+innerWidth+'x'+innerHeight+' · '+(Intl.DateTimeFormat().resolvedOptions().timeZone||'')+' · '+navigator.userAgent).slice(0,180)};
  if(why=='sus')sub.sus=1;if(fl.length)sub.fl=fl;
  try{const old=(me().exam||{})[id];if(old&&old.t1)await U('examHist/'+id+'/'+old.t1).set(old).catch(()=>{});
   await U('exam/'+id).set(sub);U('examDraft/'+id).remove();U('live/'+id).set({n:sub.n,sid:sub.sid,t0:sub.t0,hb:t1,st:why=='sus'?'sus':'done',done:XM.o.ord.filter(i=>xHas(XM.ans['q'+i])).length,tot:XM.o.ord.length,vc:sub.vc,viol:XM.viol.slice(-40),fs:sub.fs,prac:XM.prac?1:0}).catch(()=>{});
-  S.xdone[id]=sub;xEnd();toast(why=='time'?'Hết giờ — hệ thống đã nộp bài':'Đã nộp bài');location.hash='#/exam/'+id;route(1)}catch(e){XM.busy=0;toast('Chưa nộp được: '+e.message+'. Em thử bấm Nộp bài lại.')}}
+  XLOG.end(why=='sus'?'sus':why?'auto':'');S.xdone[id]=sub;xEnd();toast(why=='time'?'Hết giờ — hệ thống đã nộp bài':'Đã nộp bài');location.hash='#/exam/'+id;route(1)}catch(e){XM.busy=0;toast('Chưa nộp được: '+e.message+'. Em thử bấm Nộp bài lại.')}}
 
 let XR={id:'',sel:-1,f:'all'};
 function xrSet(k,v){XR[k]=v;if(k=='f')XR.sel=-1;route(1)}
