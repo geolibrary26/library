@@ -762,7 +762,7 @@ function xAnaCard(e,s,it,K,show){if(!show)return'';const by=xAnaData(it),has=by.
 function xAiBlock(e,s){const id=e.id,c=(me().examAI||{})[id],r=XAI[id]||(c&&c.t1==s.t1?c.r:null),url=(S.cfg||{}).aiProxy||(S.cfg||{}).aiKey;
  if(r)return`<div class="xaib"><b>🤖 Phân tích chuyên sâu bằng AI</b>${xAiHtml(r)}<div style="margin-top:10px"><button class="xbt l sm" onclick="xAiRun('${id}',1)">↻ Phân tích lại</button></div></div>`;
  if(!url)return`<div class="xaib mu" style="font-size:13px">🤖 AI phân tích chuyên sâu chưa được bật cho hệ thống. Phần phân tích ở trên vẫn được tính tự động từ kết quả của em.</div>`;
- return`<div class="xaib"><b>🤖 Phân tích chuyên sâu bằng AI</b><div class="mu" style="font-size:13px;margin:4px 0 10px">AI đọc các câu em làm sai để nhận xét năng lực và đề xuất kế hoạch ôn tập riêng cho em.</div>${XAI['_b'+id]?`<span class="xspin"></span>AI đang phân tích, chờ khoảng 20–40 giây...`:`<button class="xbt" onclick="xAiRun('${id}')">Phân tích bằng AI</button>`}${XAI['_e'+id]?`<div style="color:var(--dg);margin-top:8px;font-size:13px">${E(XAI['_e'+id])}</div>`:''}</div>`}
+ return`<div class="xaib"><b>🤖 Phân tích chuyên sâu bằng AI</b><div class="mu" style="font-size:13px;margin:4px 0 10px">AI đọc các câu em làm sai để nhận xét năng lực và đề xuất kế hoạch ôn tập riêng cho em.</div>${XAI['_b'+id]?`<div style="max-width:460px"><div style="height:10px;background:#dbe4f5;border-radius:99px;overflow:hidden"><div id="xaiBar" style="height:100%;width:${xAiPct(id)}%;background:linear-gradient(90deg,#2563eb,#60a5fa);border-radius:99px;transition:width .5s"></div></div><div id="xaiTxt" class="mu" style="font-size:13px;margin-top:6px">${E(xAiTxt(id))}</div></div>`:`<button class="xbt" onclick="xAiRun('${id}')">Phân tích bằng AI</button>`}${XAI['_e'+id]?`<div style="color:var(--dg);margin-top:8px;font-size:13px">${E(XAI['_e'+id])}</div>`:''}</div>`}
 const liA=a=>(a||[]).length?`<ul>${a.map(x=>`<li>${E(typeof x=='string'?x:Object.values(x).join(' — '))}</li>`).join('')}</ul>`:'';
 function xAiHtml(r){let h=r.tong_quan?`<p style="margin:8px 0">${E(r.tong_quan)}</p>`:'';
  if((r.diem_manh||[]).length)h+=`<h4>💪 Điểm mạnh</h4>${liA(r.diem_manh)}`;
@@ -771,40 +771,43 @@ function xAiHtml(r){let h=r.tong_quan?`<p style="margin:8px 0">${E(r.tong_quan)}
  if((r.ke_hoach||[]).length)h+=`<h4>🗓 Kế hoạch gợi ý</h4>${liA(r.ke_hoach)}`;
  if(r.loi_khuyen)h+=`<p style="margin:10px 0 0"><b>💬 ${E(r.loi_khuyen)}</b></p>`;return h}
 const cut=(t,n)=>{t=String(t||'').replace(/\s+/g,' ').trim();return t.length>n?t.slice(0,n)+'…':t};
-function xAiData(){const{e,s,it,K,by}=XANA,qs=xarr(e.qs),wrong=it.filter(x=>x.st!='ok'&&x.q.t!='essay').slice(0,28).map(x=>{const q=x.q,o=xarr(q.o),a=K['q'+x.i],v=x.v;let mine,cor;
+function xAiData(){const{e,s,it,K,by}=XANA,qs=xarr(e.qs),wrong=it.filter(x=>x.st!='ok'&&x.q.t!='essay').map(x=>{const q=x.q,o=xarr(q.o),a=K['q'+x.i],v=x.v;let mine,cor;
   if(q.t=='mc'){mine=x.has?'ABCD'[v]+'. '+cut(o[v],90):'(bỏ trống)';cor='ABCD'[a]+'. '+cut(o[a],90)}
   else{mine=[0,1,2,3].map(k=>'abcd'[k]+':'+(v&&v[k]===1?'Đ':v&&v[k]===0?'S':'?')).join(' ');cor=xarr(a).map((z,k)=>'abcd'[k]+':'+(z?'Đ':'S')).join(' ')}
   return{cau:x.i+1,chuyen_de:q.tp||'',loai:q.t=='mc'?'trắc nghiệm':'đúng/sai 4 ý',de:cut(q.q,200),y:q.t=='tfs'?o.map((t,k)=>'abcd'[k]+') '+cut(t,110)):undefined,em_chon:mine,dap_an:cor,giai_thich:cut(q.ex,160)||undefined,diem:r2(x.got||0)+'/'+q.p}});
  return{de:e.title,tong_diem:r2(it.reduce((t,x)=>t+(+x.got||0),0))+'/'+r2(it.reduce((t,x)=>t+(+x.q.p||0),0)),chuyen_de:by.filter(b=>b.n).map(b=>({ten:b.name,phan_tram:b.att?b.pct:null,so_cau:b.n,bo_trong:b.bl})),cau_sai:wrong}}
+function xAiPct(id){const t=(Date.now()-(XAI['_s'+id]||Date.now()))/1000;return Math.min(95,Math.round(95*(1-Math.exp(-t/22))))}
+function xAiTxt(id){const t=Math.round((Date.now()-(XAI['_s'+id]||Date.now()))/1000);return xAiPct(id)+'% · '+(XAI['_m'+id]||'Đang chuẩn bị dữ liệu…')+' ('+t+' giây)'}
+function xAiTick(id){const b=document.getElementById('xaiBar'),x=document.getElementById('xaiTxt');if(b)b.style.width=xAiPct(id)+'%';if(x)x.textContent=xAiTxt(id)}
 /* ---------- AI Gemini gọi trực tiếp từ trình duyệt (không cần Worker), tự chuyển model khi hết hạn mức ---------- */
 const X_SYS='Bạn là giáo viên Địa lí giàu kinh nghiệm bồi dưỡng học sinh giỏi (HSG) Địa lí tự nhiên Việt Nam. Dựa vào dữ liệu kết quả làm bài, hãy phân tích năng lực của học sinh và đề xuất việc cần học. Chỉ dựa trên dữ liệu được cung cấp, không bịa số liệu. Văn phong thân thiện, cụ thể, khích lệ. CHỈ trả về JSON hợp lệ, không kèm giải thích, theo đúng cấu trúc: {"tong_quan":"2-3 câu nhận xét chung","diem_manh":["..."],"diem_yeu":[{"chuyen_de":"...","nhan_xet":"nguyên nhân có thể và biểu hiện"}],"de_xuat":[{"chuyen_de":"...","can_hoc":"kiến thức/kỹ năng cụ thể cần ôn","cach_hoc":"cách ôn cụ thể"}],"ke_hoach":["Ngày 1: ..."],"loi_khuyen":"1-2 câu"}';
-const X_MODELS=['gemini-3.7-flash','gemini-3.6-flash','gemini-3.5-flash','gemini-2.5-pro','gemini-2.5-flash','gemini-3.5-flash-lite','gemini-3.1-flash-lite','gemini-2.5-flash-lite'];
+const X_MODELS=['gemini-3.5-flash-lite','gemini-3.1-flash-lite','gemini-3.7-flash','gemini-3.6-flash','gemini-3.5-flash','gemini-2.5-flash-lite','gemini-2.5-flash','gemini-2.5-pro'];
 const X_BAD=/(^|-)2\.0|preview|exp|tts|image|audio|live|embed|robot|computer|vision|aqa|learnlm|latest|transcribe|omni|translate|thinking/;
-async function xGem(key,pref,data){
+async function xGem(key,pref,data,cb){cb=cb||(()=>{});cb('Đang kiểm tra các model AI khả dụng…');
  const GB='https://generativelanguage.googleapis.com/v1beta',ok=n=>/^gemini-\d/.test(n)&&!X_BAD.test(n),ver=n=>{const m=n.match(/gemini-(\d+(?:\.\d+)?)/);return m?parseFloat(m[1]):0};
  let found=[];try{const r=await fetch(GB+'/models?pageSize=200&key='+encodeURIComponent(key)),j=await r.json();
   if(j.error&&/API key not valid|API_KEY_INVALID/i.test(j.error.message||''))throw Error('API key Gemini không đúng');
   found=(j.models||[]).filter(m=>(m.supportedGenerationMethods||[]).includes('generateContent')).map(m=>m.name.replace('models/','')).filter(ok).sort((a,b)=>ver(b)-ver(a)||a.localeCompare(b))}catch(e){if(/không đúng/.test(e.message))throw e}
  const want=String(pref||'').split(/[,\s]+/).filter(ok),pri=want.concat(X_MODELS),chain=[...new Set(found.length?pri.filter(m=>found.includes(m)).concat(found):pri)],errs=[];
- for(const m of chain){
-  const call=async mode=>{const gc={maxOutputTokens:6000,temperature:0.3};if(mode<2)gc.responseMimeType='application/json';
-   if(mode<1){if(/gemini-2\.5/.test(m))gc.thinkingConfig={thinkingBudget:1024};else if(/gemini-[3-9]/.test(m))gc.thinkingConfig={thinkingLevel:'low'}}
-   try{const r=await fetch(GB+'/models/'+m+':generateContent?key='+encodeURIComponent(key),{method:'POST',headers:{'content-type':'application/json'},signal:AbortSignal.timeout(45000),
+ for(const [ix,m] of chain.entries()){cb('Đang phân tích bằng '+m+(ix?' (model trước hết hạn mức/lỗi nên đã tự chuyển)':'')+'…');
+  const call=async mode=>{const gc={maxOutputTokens:8000,temperature:0.3};if(mode<2)gc.responseMimeType='application/json';
+   if(mode<1){if(/gemini-2\.5/.test(m))gc.thinkingConfig={thinkingBudget:/pro/.test(m)?128:0};else if(/gemini-[3-9]/.test(m))gc.thinkingConfig={thinkingLevel:'minimal'}}
+   try{const r=await fetch(GB+'/models/'+m+':generateContent?key='+encodeURIComponent(key),{method:'POST',headers:{'content-type':'application/json'},signal:AbortSignal.timeout(30000),
      body:JSON.stringify({systemInstruction:{parts:[{text:X_SYS}]},contents:[{role:'user',parts:[{text:'Dữ liệu kết quả làm bài (JSON):\n'+data}]}],generationConfig:gc})});
     const j=await r.json().catch(()=>({}));return{status:r.status,j:j,msg:(j.error&&j.error.message)||''}}catch(e){return{status:0,j:{},msg:'timeout/mất kết nối'}}};
   let r=await call(0);if(r.status===400)r=await call(1);if(r.status===400)r=await call(2);
-  if(r.status===200){const c=(r.j.candidates||[])[0]||{},t=((c.content||{}).parts||[]).map(x=>x.text||'').join('');if(t)return t;errs.push(m+': trả về rỗng');continue}
+  if(r.status===200){const c=(r.j.candidates||[])[0]||{},t=((c.content||{}).parts||[]).map(x=>x.text||'').join('');if(t){cb('Đang hoàn tất kết quả…');return t}errs.push(m+': trả về rỗng');continue}
   if(/API key not valid|API_KEY_INVALID/i.test(r.msg))throw Error('API key Gemini không đúng');
   errs.push(m+': '+r.status+' '+r.msg.slice(0,80))}
  throw Error('Đã thử '+chain.length+' model nhưng đều lỗi — '+errs.join(' | '))}
-async function xAiRun(id,again){if(!XANA||XANA.e.id!=id||XAI['_b'+id])return;const C=S.cfg||{},url=C.aiProxy,gk=C.aiKey;if(!url&&!gk)return;XAI['_b'+id]=1;XAI['_e'+id]='';if(again)delete XAI[id];route(1);
+async function xAiRun(id,again){if(!XANA||XANA.e.id!=id||XAI['_b'+id])return;const C=S.cfg||{},url=C.aiProxy,gk=C.aiKey;if(!url&&!gk)return;XAI['_b'+id]=1;XAI['_e'+id]='';XAI['_s'+id]=Date.now();XAI['_m'+id]=gk?'':'Đang gửi dữ liệu lên AI…';clearInterval(XAI['_i'+id]);XAI['_i'+id]=setInterval(()=>xAiTick(id),400);if(again)delete XAI[id];route(1);
  try{const u=auth.currentUser;if(!u)throw Error('Hết phiên đăng nhập, hãy tải lại trang');const tok=await u.getIdToken(),ac=new AbortController(),tm=setTimeout(()=>ac.abort(),90000);
-  let t;if(gk){clearTimeout(tm);t=await xGem(gk,C.aiModel,JSON.stringify(xAiData()))}else{const r=await fetch(url,{method:'POST',signal:ac.signal,headers:{'content-type':'application/json',authorization:'Bearer '+tok},body:JSON.stringify({model:(/claude/i.test(C.aiModel||'')?'':C.aiModel)||'gemini-3.7-flash',data:xAiData()})});clearTimeout(tm);
+  let t;if(gk){clearTimeout(tm);t=await xGem(gk,C.aiModel,JSON.stringify(xAiData()),m=>{XAI['_m'+id]=m})}else{const r=await fetch(url,{method:'POST',signal:ac.signal,headers:{'content-type':'application/json',authorization:'Bearer '+tok},body:JSON.stringify({model:(/claude/i.test(C.aiModel||'')?'':C.aiModel)||'gemini-3.7-flash',data:xAiData()})});clearTimeout(tm);
   const j=await r.json().catch(()=>({}));if(!r.ok)throw Error((j.error&&j.error.message)||('Lỗi HTTP '+r.status));
   t=(j.content||[]).filter(b=>b.type==='text').map(b=>b.text).join('')}t=t.replace(/```json|```/g,'');const a=t.indexOf('{'),z=t.lastIndexOf('}');if(a<0||z<a)throw Error('AI trả về dữ liệu không đọc được, hãy thử lại');
   const res=JSON.parse(t.slice(a,z+1));XAI[id]=res;try{await U('examAI/'+id).set({t:Date.now(),t1:XANA.s.t1,r:res})}catch(x){}}
  catch(x){XAI['_e'+id]=x.name=='AbortError'?'AI trả lời quá lâu, hãy thử lại.':'Chưa phân tích được: '+x.message}
- delete XAI['_b'+id];route(1)}
+ clearInterval(XAI['_i'+id]);delete XAI['_b'+id];route(1)}
 /* ---------- quét phiếu trả lời ---------- */
 const SCN={id:'',st:'pick',res:null,a1:[],a2:[],f1:[],f2:[],cv:null,msg:'',busy:'',qrWarn:''};
 function scReset(id){Object.assign(SCN,{id,st:'pick',res:null,a1:[],a2:[],f1:[],f2:[],cv:null,msg:'',busy:'',qrWarn:''})}
