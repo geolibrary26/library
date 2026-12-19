@@ -778,7 +778,7 @@ function xAiData(){const{e,s,it,K,by}=XANA,qs=xarr(e.qs),wrong=it.filter(x=>x.st
  return{de:e.title,tong_diem:r2(it.reduce((t,x)=>t+(+x.got||0),0))+'/'+r2(it.reduce((t,x)=>t+(+x.q.p||0),0)),chuyen_de:by.filter(b=>b.n).map(b=>({ten:b.name,phan_tram:b.att?b.pct:null,so_cau:b.n,bo_trong:b.bl})),cau_sai:wrong}}
 async function xAiRun(id,again){if(!XANA||XANA.e.id!=id||XAI['_b'+id])return;const url=(S.cfg||{}).aiProxy;if(!url)return;XAI['_b'+id]=1;XAI['_e'+id]='';if(again)delete XAI[id];route(1);
  try{const u=auth.currentUser;if(!u)throw Error('Hết phiên đăng nhập, hãy tải lại trang');const tok=await u.getIdToken(),ac=new AbortController(),tm=setTimeout(()=>ac.abort(),90000);
-  const r=await fetch(url,{method:'POST',signal:ac.signal,headers:{'content-type':'application/json',authorization:'Bearer '+tok},body:JSON.stringify({model:(S.cfg||{}).aiModel||'claude-sonnet-5-5',data:xAiData()})});clearTimeout(tm);
+  const r=await fetch(url,{method:'POST',signal:ac.signal,headers:{'content-type':'application/json',authorization:'Bearer '+tok},body:JSON.stringify({model:(/claude/i.test((S.cfg||{}).aiModel||'')?'':(S.cfg||{}).aiModel)||'gemini-3.7-flash',data:xAiData()})});clearTimeout(tm);
   const j=await r.json().catch(()=>({}));if(!r.ok)throw Error((j.error&&j.error.message)||('Lỗi HTTP '+r.status));
   let t=(j.content||[]).filter(b=>b.type==='text').map(b=>b.text).join('').replace(/```json|```/g,'');const a=t.indexOf('{'),z=t.lastIndexOf('}');if(a<0||z<a)throw Error('AI trả về dữ liệu không đọc được, hãy thử lại');
   const res=JSON.parse(t.slice(a,z+1));XAI[id]=res;try{await U('examAI/'+id).set({t:Date.now(),t1:XANA.s.t1,r:res})}catch(x){}}
